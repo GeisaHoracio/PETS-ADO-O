@@ -26,3 +26,12 @@ Como executar
 Objetivo
 
 Projeto desenvolvido como atividade acadêmica do curso de Tecnologia em Sistemas para Internet (TSI).
+
+
+## Acesso administrativo
+
+Para acessar a área administrativa do aplicativo, utilize:
+
+E-mail: [adim@petadocao.com]
+
+Senha: [123456]
