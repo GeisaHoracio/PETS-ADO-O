@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'tela_detalhes.dart';
 
 void main() {
@@ -51,6 +51,7 @@ class TelaInicial extends StatelessWidget {
             style: TextStyle(fontSize: 15),
           ),
           const SizedBox(height: 24),
+
           const Text(
             'Pets disponíveis',
             style: TextStyle(
@@ -59,11 +60,12 @@ class TelaInicial extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          petCard(context, 'Rex', 'Cachorro', '2 anos', '🐶'),
-          petCard(context, 'Luna', 'Gato', '1 ano', '🐱'),
-          petCard(context, 'Bidu', 'Cachorro', '3 anos', '🐕'),
-          petCard(context, 'Mel', 'Cachorro', '4 meses', '🐕'),
-          petCard(context, 'Mimi', 'Gato', '6 meses', '🐱'),
+
+          petCard(context,'Rex', 'Cachorro', '2 anos', '🐶'),
+          petCard(context,'Luna', 'Gato', '1 ano', '🐱'),
+          petCard(context,'Bidu', 'Cachorro', '3 anos', '🐕'),
+          petCard(context,'Mel', 'Cachorro', '4 meses', '🐕🐱'),
+          petCard(context,'Mimi', 'Gato ', '6 meses', '🐱'),
         ],
       ),
     );
@@ -98,25 +100,25 @@ class TelaInicial extends StatelessWidget {
         ),
         subtitle: Text('$especie • $idade'),
         trailing: TextButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => TelaDetalhes(
-                  nome: nome,
-                  especie: especie,
-                  idade: idade,
-                  emoji: emoji,
-                ),
-              ),
-            );
-          },
-          child: const Text('Ver detalhes'),
-        ),
+            onPressed: () {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => TelaDetalhes(
+        nome: nome,
+        especie: especie,
+        idade: idade,
+        emoji: emoji,
       ),
+     
+    ),
     );
-  }
-}
+  },
+  
+  child: const Text('Ver detalhes'),
+),
+  };
+        
         
         
         
