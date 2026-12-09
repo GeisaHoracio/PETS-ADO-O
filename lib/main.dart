@@ -1,9 +1,16 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'tela_detalhes.dart';
 import 'admin.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://eacwpfosspekndmvcrjn.supabase.co',
+    publishableKey: 'sb_publishable_cuPpI6RdntQz6lcc_0LCxA_H3-msf5y',
+  );
+
   runApp(const PetsApp());
 }
 
@@ -32,13 +39,55 @@ class TelaInicial extends StatefulWidget {
 }
 
 class _TelaInicialState extends State<TelaInicial> {
-  final List<Map<String, dynamic>> pets = [
-    {'nome': 'Rex', 'especie': 'Cachorro', 'idade': '2 anos', 'emoji': '🐶', 'descricao': 'Um cachorro muito carinhoso.'},
-    {'nome': 'Luna', 'especie': 'Gato', 'idade': '1 ano', 'emoji': '🐱', 'descricao': 'Uma gatinha dócil.'},
-    {'nome': 'Bidu', 'especie': 'Cachorro', 'idade': '3 anos', 'emoji': '🐕', 'descricao': 'Um amigo brincalhão.'},
-    {'nome': 'Mel', 'especie': 'Cachorro', 'idade': '4 meses', 'emoji': '🐕', 'descricao': 'Uma filhote muito alegre.'},
-    {'nome': 'Mimi', 'especie': 'Gato', 'idade': '6 meses', 'emoji': '🐱', 'descricao': 'Uma gatinha carinhosa.'},
-  ];
+  final List<Map<String, dynamic>> pets = [];
+
+  bool carregando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    buscarPets();
+  }
+
+  Future<void> buscarPets() async {
+    try {
+      final dados = await Supabase.instance.client
+          .from('Pets')
+          .select();
+
+      if (!mounted) return;
+
+      setState(() {
+        pets.clear();
+
+        for (final pet in dados) {
+          pets.add({
+            'id': pet['id'],
+            'nome': pet['nome'],
+            'especie': pet['especie'],
+            'idade': pet['idade'].toString(),
+            'descricao': pet['descricao'],
+            'emoji': pet['especie'] == 'Gato' ? '🐱' : '🐶',
+            'imagem_url': pet['imagem_url'],
+          });
+        }
+
+        carregando = false;
+      });
+    } catch (erro) {
+      if (!mounted) return;
+
+      setState(() {
+        carregando = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erro ao carregar pets: $erro'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,19 +100,17 @@ class _TelaInicialState extends State<TelaInicial> {
         centerTitle: true,
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => Admin(
-                    onPetCadastrado: (pet) {
-                      setState(() {
-                        pets.add(pet);
-                      });
-                    },
+                    onPetCadastrado: (pet) {},
                   ),
                 ),
               );
+
+              buscarPets();
             },
             child: const Text(
               'Área Administrativa',
@@ -96,17 +143,25 @@ class _TelaInicialState extends State<TelaInicial> {
             ),
           ),
           const SizedBox(height: 12),
-          ...pets.map((pet) {
-            return petCard(
-              context,
-              pet['nome'] as String,
-              pet['especie'] as String,
-              pet['idade'] as String,
-              pet['descricao'] as String? ?? '',
-              pet['emoji'] as String,
-              pet['imagem'] as Uint8List?,
-            );
-          }),
+
+          if (carregando)
+            const Center(
+              child: CircularProgressIndicator(),
+            )
+          else if (pets.isEmpty)
+            const Text('Nenhum pet cadastrado ainda.')
+          else
+            ...pets.map((pet) {
+              return petCard(
+                context,
+                pet['nome'] as String,
+                pet['especie'] as String,
+                pet['idade'] as String,
+                pet['descricao'] as String? ?? '',
+                pet['emoji'] as String,
+                pet['imagem_url'] as String?,
+              );
+            }),
         ],
       ),
     );
@@ -119,25 +174,41 @@ class _TelaInicialState extends State<TelaInicial> {
     String idade,
     String descricao,
     String emoji,
-    Uint8List? imagemBytes,
+    String? imagemUrl,
   ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
       color: Colors.white,
       child: ListTile(
         contentPadding: const EdgeInsets.all(14),
-        leading: CircleAvatar(
-          radius: 35,
-          backgroundColor: Colors.deepPurple.shade50,
-          backgroundImage: imagemBytes != null
-              ? MemoryImage(imagemBytes)
-              : null,
-          child: imagemBytes == null
-              ? Text(
-                  emoji,
-                  style: const TextStyle(fontSize: 30),
-                )
-              : null,
+        leading: ClipOval(
+          child: SizedBox(
+            width: 70,
+            height: 70,
+            child: imagemUrl != null && imagemUrl.isNotEmpty
+                ? Image.network(
+                    imagemUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, erro, stackTrace) {
+                      return Container(
+                        color: Colors.deepPurple.shade50,
+                        alignment: Alignment.center,
+                        child: Text(
+                          emoji,
+                          style: const TextStyle(fontSize: 30),
+                        ),
+                      );
+                    },
+                  )
+                : Container(
+                    color: Colors.deepPurple.shade50,
+                    alignment: Alignment.center,
+                    child: Text(
+                      emoji,
+                      style: const TextStyle(fontSize: 30),
+                    ),
+                  ),
+          ),
         ),
         title: Text(
           nome,
@@ -157,7 +228,8 @@ class _TelaInicialState extends State<TelaInicial> {
                   especie: especie,
                   idade: idade,
                   emoji: emoji,
-                  imagemBytes: imagemBytes,
+                  imagemBytes: null,
+                  imagemUrl: imagemUrl,
                   descricao: descricao,
                 ),
               ),
@@ -168,15 +240,4 @@ class _TelaInicialState extends State<TelaInicial> {
       ),
     );
   }
-}      
-        
-        
-        
-        
-        
-        
-        
-        
-        
-      
-      
+}

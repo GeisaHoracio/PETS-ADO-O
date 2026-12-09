@@ -7,6 +7,7 @@ class TelaDetalhes extends StatelessWidget {
   final String idade;
   final String emoji;
   final Uint8List? imagemBytes;
+  final String? imagemUrl;
   final String descricao;
 
   const TelaDetalhes({
@@ -16,11 +17,49 @@ class TelaDetalhes extends StatelessWidget {
     required this.idade,
     required this.emoji,
     this.imagemBytes,
+    this.imagemUrl,
     required this.descricao,
   });
 
   @override
   Widget build(BuildContext context) {
+    Widget imagem;
+
+    if (imagemBytes != null) {
+      imagem = Image.memory(
+        imagemBytes!,
+        width: 220,
+        height: 220,
+        fit: BoxFit.cover,
+      );
+    } else if (imagemUrl != null && imagemUrl!.isNotEmpty) {
+      imagem = Image.network(
+        imagemUrl!,
+        width: 220,
+        height: 220,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            width: 220,
+            height: 220,
+            color: Colors.deepPurple.shade50,
+            child: Center(
+              child: Text(emoji, style: const TextStyle(fontSize: 65)),
+            ),
+          );
+        },
+      );
+    } else {
+      imagem = Container(
+        width: 220,
+        height: 220,
+        color: Colors.deepPurple.shade50,
+        child: Center(
+          child: Text(emoji, style: const TextStyle(fontSize: 65)),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detalhes do Pet'),
@@ -40,24 +79,7 @@ class TelaDetalhes extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: imagemBytes != null
-                        ? Image.memory(
-                            imagemBytes!,
-                            width: 220,
-                            height: 220,
-                            fit: BoxFit.cover,
-                          )
-                        : Container(
-                            width: 220,
-                            height: 220,
-                            color: Colors.deepPurple.shade50,
-                            child: Center(
-                              child: Text(
-                                emoji,
-                                style: const TextStyle(fontSize: 65),
-                              ),
-                            ),
-                          ),
+                    child: imagem,
                   ),
                   const SizedBox(height: 20),
                   Text(
